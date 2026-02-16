@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Académico | Lucas Molina</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Paleta 'Slate' Profesional */
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --border-color: #334155;
+            
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            
+            --accent-primary: #38bdf8; 
+            
+            /* Prioridades */
+            --color-high: #f87171;    /* Rojo */
+            --color-med: #fb923c;     /* Naranja */
+            --color-low: #60a5fa;     /* Azul */
+            --color-sport: #c084fc;   /* Púrpura */
+            --color-indep: #94a3b8;   /* Gris */
+            --color-rest: #10b981;    /* Verde Esmeralda */
+            --color-prod: #eab308;    /* Amarillo */
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* CONFIGURACIÓN DE ICONOS */
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            width: 24px;
+            color: var(--text-muted);
+        }
+
+        /* RELOJ FLOTANTE */
+        .floating-clock-widget {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--accent-primary);
+            border-radius: 12px;
+            padding: 15px 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .fc-time { font-size: 1.5rem; font-weight: bold; color: var(--text-main); }
+        .fc-label { font-size: 0.8rem; color: var(--accent-primary); text-transform: uppercase; margin-top: 2px; }
+
+        /* HEADER */
+        .status-bar {
+            text-align: center;
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 600px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 20px;
+        }
+        #clock { 
+            font-size: 3rem; 
+            font-weight: 700; 
+            color: var(--text-main); 
+            letter-spacing: -1px;
+        }
+        #date { 
+            color: var(--accent-primary); 
+            text-transform: uppercase; 
+            font-size: 0.9rem; 
+            letter-spacing: 1px;
+            margin-top: 5px;
+        }
+
+        /* NAVEGACIÓN DÍAS */
+        .day-rotator {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 30px;
+            overflow-x: auto;
+            width: 100%;
+            max-width: 600px;
+            justify-content: center;
+            padding: 5px;
+        }
+
+        .day-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .day-btn:hover {
+            background: var(--bg-card-hover);
+            color: var(--text-main);
+        }
+
+        .day-btn.active {
+            background: var(--bg-card);
+            color: var(--accent-primary);
+            border-color: var(--accent-primary);
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.15);
+        }
+
+        /* CONTENEDOR PRINCIPAL */
+        .schedule-container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* TARJETAS (CARDS) */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            opacity: 0.8; 
+        }
+
+        .card:hover {
+            opacity: 1;
+            transform: translateY(-2px);
+            border-color: var(--text-muted);
+        }
+
+        /* ESTADO ACTIVO (EN CURSO) */
+        .card.active-now {
+            opacity: 1;
+            border: 1px solid var(--accent-primary);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
+            transform: scale(1.02);
+            z-index: 10;
+            /* Añadimos padding extra abajo para que el texto no choque con el indicador */
+            padding-bottom: 35px; 
+        }
+
+        /* MODIFICACIÓN: Indicador abajo a la derecha */
+        .card.active-now::after {
+            content: '● EN CURSO';
+            position: absolute;
+            bottom: 10px; /* Cambiado de top a bottom */
+            right: 15px;
+            font-size: 0.7rem; /* Un poco más grande para legibilidad */
+            color: var(--accent-primary);
+            font-weight: bold;
+            background: rgba(15, 23, 42, 0.8); /* Fondo semi-transparente para contraste */
+            padding: 2px 6px;
+            border-radius: 4px;
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* Barras laterales de color */
+        .card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background-color: var(--border-color);
+        }
+
+        .card.sport::before { background-color: var(--color-sport); }
+        .card.indep::before { background-color: var(--color-indep); }
+        .card.b-high::before { background-color: var(--color-high); }
+        .card.b-med::before { background-color: var(--color-med); }
+        .card.b-low::before { background-color: var(--color-low); }
+        .card.rest::before { background-color: var(--color-rest); }
+        .card.prod::before { background-color: var(--color-prod); }
+
+        /* HEADER DE TARJETA */
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .subject-name { 
+            font-size: 1.1rem; 
+            font-weight: 700; 
+            color: var(--text-main);
+            line-height: 1.3;
+        }
+        
+        .badge {
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.05);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            margin-left: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* INFORMACIÓN */
+        .info-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .info-row i { color: var(--accent-primary); font-style: normal; }
+
+        /* Colores específicos de iconos */
+        .card.sport .material-symbols-outlined { color: var(--color-sport); }
+        .card.b-high .material-symbols-outlined { color: var(--color-high); }
+        .card.rest .material-symbols-outlined { color: var(--color-rest); }
+        .card.prod .material-symbols-outlined { color: var(--color-prod); }
+    </style>
+</head>
+<body>
+
+    <div class="floating-clock-widget">
+        <div class="fc-time" id="fc-time">00:00</div>
+        <div class="fc-label" id="fc-status">Cargando...</div>
+    </div>
+
+    <div class="status-bar">
+        <div id="clock">00:00:00</div>
+        <div id="date">Cargando fecha...</div>
+    </div>
+
+    <div class="day-rotator">
+        <button class="day-btn" data-day="1">Lun</button>
+        <button class="day-btn" data-day="2">Mar</button>
+        <button class="day-btn" data-day="3">Mié</button>
+        <button class="day-btn" data-day="4">Jue</button>
+        <button class="day-btn" data-day="5">Vie</button>
+    </div>
+
+    <div class="schedule-container" id="schedule"></div>
+
+<script>
+/* =========================
+   BASE DE DATOS
+========================= */
+const scheduleData = {
+    1: [ 
+        { type: "sport", title: "Entrenamiento Voleibol", badge: "Entrenamiento", time: "16:00 - 17:45", location: "Coliseo / Cancha", icon: "sports_volleyball" },
+        { type: "uni b-low", title: "Inglés A1", badge: "Clase Presencial", time: "18:00 - 20:00", location: "Salón 120", teacher: "Sergio Ordóñez" },
+        { type: "uni b-med", title: "Sistemas Operativos II", badge: "Clase Presencial", time: "20:00 - 22:00", location: "Salón 130", teacher: "Leidy Gómez" }
+    ],
+    2: [ 
+        { type: "indep", title: "Estudio Previo", badge: "Estudio Autónomo", time: "16:00 - 17:00", location: "Refuerzo: C++ / Java" },
+        { type: "uni b-low", title: "Taller Comunicación", badge: "Clase Virtual", time: "18:00 - 20:00", location: "Microsoft Teams", teacher: "Yoni Hernández" },
+        { type: "uni b-high", title: "Programación I", badge: "Clase Presencial", time: "20:00 - 22:00", location: "Salón 118", teacher: "Diana Velásquez" }
+    ],
+    3: [ 
+        { type: "uni b-high", title: "Cálculo Diferencial", badge: "Clase Presencial", time: "18:00 - 20:00", location: "Salón 115", teacher: "Claudia Fajardo" },
+        { type: "indep", title: "Repaso Derivadas", badge: "Estudio de Refuerzo", time: "20:00 - 22:00", location: "Refuerzo: Ejercicios del tema" }
+    ],
+    4: [ 
+        { type: "indep", title: "Práctica Lógica", badge: "Estudio Autónomo", time: "18:00 - 20:00", location: "Refuerzo: Tablas de Verdad" },
+        { type: "uni b-med", title: "Lógica Booleana", badge: "Clase Presencial", time: "20:00 - 22:00", location: "Salón 119", teacher: "David Beltrán" }
+    ],
+    5: [ 
+        { type: "sport", title: "Entrenamiento Voleibol", badge: "Entrenamiento", time: "16:00 - 17:45", location: "Coliseo / Cancha", icon: "sports_volleyball" },
+        { type: "uni b-low", title: "Adquisición de Datos", badge: "Clase Presencial", time: "18:00 - 20:00", location: "Salón 130", teacher: "Rubén Amaya" }
+    ]
+};
+
+/* =========================
+   LÓGICA DE TIEMPO Y ESTADO
+========================= */
+function getMinutes(timeStr) {
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    return hours * 60 + minutes;
+}
+
+function checkTimeStatus(item) {
+    const now = new Date();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    
+    // Formato esperado: "16:00 - 17:45"
+    const times = item.time.split(' - ');
+    if (times.length !== 2) return false;
+
+    const start = getMinutes(times[0]);
+    const end = getMinutes(times[1]);
+
+    return currentMinutes >= start && currentMinutes < end;
+}
+
+function getCurrentStateCard(dayOfWeek) {
+    const now = new Date();
+    const currentHour = now.getHours();
+    
+    // Regla de Descanso (11:00 PM a 06:00 AM)
+    if (currentHour >= 23 || currentHour < 6) {
+        return {
+            type: "rest",
+            title: "Tiempo de Descanso",
+            badge: "Recuperación",
+            time: "23:00 - 06:00",
+            location: "Dormir 7.5h Mínimo",
+            icon: "bedtime",
+            isExtra: true 
+        };
+    }
+
+    return {
+        type: "prod",
+        title: "Horario Productivo",
+        badge: "Gestión Libre",
+        time: "Ahora",
+        location: "Avanzar Pendientes / Trabajo",
+        icon: "engineering",
+        isExtra: true
+    };
+}
+
+/* =========================
+   GENERADOR DE CARDS
+========================= */
+function createCard(item, isActive){
+    let iconName = item.icon ? item.icon : "schedule";
+    if(iconName === "person_raised_hand") iconName = "person";
+    
+    let locationIcon = "location_on";
+    if(item.badge.includes("Estudio") || item.badge.includes("Refuerzo") || item.type === "prod") {
+        locationIcon = "auto_stories";
+    }
+    if(item.type === "rest") locationIcon = "hotel";
+
+    const activeClass = isActive ? "active-now" : "";
+
+    return `
+    <div class="card ${item.type} ${activeClass}">
+        <div class="card-header">
+            <span class="subject-name">${item.title}</span>
+            <span class="badge">${item.badge}</span>
+        </div>
+
+        <div class="info-rows">
+            <div class="info-row">
+                <span class="material-symbols-outlined">${iconName}</span>
+                <span>${item.time}</span>
+            </div>
+
+            ${item.location ? `
+            <div class="info-row">
+                <span class="material-symbols-outlined">${locationIcon}</span>
+                <span>${item.location}</span>
+            </div>` : ""}
+
+            ${item.teacher ? `
+            <div class="info-row">
+                <span class="material-symbols-outlined">person</span>
+                <span>${item.teacher}</span>
+            </div>` : ""}
+        </div>
+    </div>
+    `;
+}
+
+/* =========================
+   RENDERIZADO PRINCIPAL
+========================= */
+const scheduleContainer = document.getElementById("schedule");
+const buttons = document.querySelectorAll(".day-btn");
+const clockEl = document.getElementById("clock");
+const dateEl = document.getElementById("date");
+const floatTime = document.getElementById("fc-time");
+const floatStatus = document.getElementById("fc-status");
+
+function renderDay(day){
+    scheduleContainer.innerHTML = ""; 
+    
+    const today = new Date().getDay() || 7; 
+    const isToday = (parseInt(day) === today);
+    
+    let dayData = scheduleData[day] || [];
+    let activeFound = false;
+    let htmlContent = "";
+
+    // Procesar tarjetas existentes
+    dayData.forEach(item => {
+        const isActive = isToday && checkTimeStatus(item);
+        if (isActive) {
+            activeFound = true;
+            floatStatus.innerText = item.title;
+        }
+        htmlContent += createCard(item, isActive);
+    });
+
+    // Si es HOY y no hay actividad activa, determinar estado extra
+    if (isToday && !activeFound) {
+        const extraCard = getCurrentStateCard();
+        floatStatus.innerText = extraCard.title;
+        // Insertamos la tarjeta extra al principio
+        htmlContent = createCard(extraCard, true) + htmlContent;
+    } 
+    else if (!isToday) {
+        floatStatus.innerText = "Revisando Horario";
+    }
+
+    scheduleContainer.innerHTML = htmlContent;
+}
+
+function setDay(day){
+    buttons.forEach(b => {
+        b.classList.remove("active");
+        if(b.dataset.day == day) b.classList.add("active");
+    });
+    renderDay(day);
+}
+
+buttons.forEach(btn => btn.addEventListener("click", () => setDay(btn.dataset.day)));
+
+/* =========================
+   RELOJ Y ACTUALIZACIÓN
+========================= */
+function updateClock(){
+    const now = new Date();
+    
+    clockEl.textContent = now.toLocaleTimeString("es-CO");
+    dateEl.textContent = now.toLocaleDateString("es-CO", { weekday:"long", year:"numeric", month:"long", day:"numeric" });
+
+    floatTime.textContent = now.toLocaleTimeString("es-CO", {hour: '2-digit', minute:'2-digit'});
+
+    if(now.getSeconds() === 0) {
+        const currentSelectedBtn = document.querySelector('.day-btn.active');
+        if(currentSelectedBtn) renderDay(currentSelectedBtn.dataset.day);
+    }
+}
+
+function initDay(){
+    let today = new Date().getDay();
+    if(today === 0 || today === 6) today = 1;
+    setDay(today);
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+initDay();
+
+</script>
+</body>
+</html>
